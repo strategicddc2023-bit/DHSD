@@ -15,7 +15,7 @@ import OverviewIssueDonutPanel from "./OverviewIssueDonutPanel";
 import WorkspaceManagementView from "./WorkspaceManagementView";
 type DashboardSectionViewProps = { model: DashboardModel };
 export default function DashboardSectionView({ model }: DashboardSectionViewProps) {
-  const { formData, accessScope, hideSavedRecords, onSelectDistrictForIntake, mapRef, rows, totalCount, agencies, provinces, agencyProvinceMap, agencyCoverage, provinceCoverage, kpiSummaryRows, previousKpiSummaryRows, selectedFiscalYear, setSelectedFiscalYear, selectedKpiFiscalYear, setSelectedKpiFiscalYear, filterAgency, setFilterAgency, filterProvince, setFilterProvince, selectedDistrictCode, setSelectedDistrictCode, selectedSubdistrictCode, selectedDistrictName, districtHealthIssueData, districtHealthIssueTotal, districtHealthIssueLoading, dashboardInsightTab, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, setSelectedOverviewIssue, selectedOverviewMapIssue, setSelectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, setIssueDetailScope, overviewFilter, setOverviewFilter, activeAgencyFilter, activeProvinceFilter, visibleAgencies, visibleProvinces, visibleAgencyCoverage, visibleProvinceCoverage, showAdvancedPanels, dashboardMenuAgencies, overviewAreaTotals, provinceSubmissionGroups, selectedIssueProvinceCode, selectedAgencyAreaTotals, coverageChartRows, selectedIssueProvinceName, isDistrictMode, healthIssueDonutScopeLabel, healthIssueDonutData, healthIssueDonutTotal, overviewIssueDonutRows, healthIssueGroupRows, healthIssueGroupTotal, healthIssueEvaluationRows, healthIssueEvaluationChartHeight, selectedOverviewIssueRecords, selectedOverviewIssueAgencyRows, selectedOverviewIssueProvinceRows, selectedOverviewIssueDistrictRows, issueDetailScopeOptions, activeIssueDetailScope, overviewIssueColorMap, selectedOverviewIssueColor, activeOverviewMapIssueColor, overviewMapRecords, overviewMetricTotals, selectedOverviewMapProvinceName, selectedOverviewMapDistrictRows, selectedOverviewMapDistrictName, selectedOverviewIssueChartHeight, selectedHealthIssueCount, overviewFilterOptions, overviewChartRows, isOverviewMode, coverageChartTitle, selectedProvinceIssueRecords, handleOverviewChartBarClick, clearMapFilters, clearTableFilters, selectDashboardOverview, selectDashboardAgency, selectDashboardInsight, exportKpiSummaryCsv, kpiStatusRows, kpiAlerts, kpiStatusCounts, overallRiskLevel, readinessChecks } = model;
+  const { formData, accessScope, hideSavedRecords, onSelectDistrictForIntake, mapRef, rows, totalCount, agencies, provinces, agencyProvinceMap, agencyCoverage, provinceCoverage, kpiSummaryRows, previousKpiSummaryRows, selectedFiscalYear, setSelectedFiscalYear, selectedKpiFiscalYear, setSelectedKpiFiscalYear, filterAgency, setFilterAgency, filterProvince, setFilterProvince, selectedDistrictCode, setSelectedDistrictCode, selectedSubdistrictCode, selectedDistrictName, districtHealthIssueData, districtHealthIssueTotal, districtHealthIssueLoading, dashboardInsightTab, dashboardRootView, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, setSelectedOverviewIssue, selectedOverviewMapIssue, setSelectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, setIssueDetailScope, overviewFilter, setOverviewFilter, activeAgencyFilter, activeProvinceFilter, visibleAgencies, visibleProvinces, visibleAgencyCoverage, visibleProvinceCoverage, showAdvancedPanels, dashboardMenuAgencies, overviewAreaTotals, provinceSubmissionGroups, selectedIssueProvinceCode, agencyOverviewTotals, coverageChartRows, selectedIssueProvinceName, isDistrictMode, healthIssueDonutScopeLabel, healthIssueDonutData, healthIssueDonutTotal, overviewIssueDonutRows, healthIssueGroupRows, healthIssueGroupTotal, healthIssueEvaluationRows, healthIssueEvaluationChartHeight, selectedOverviewIssueRecords, selectedOverviewIssueAgencyRows, selectedOverviewIssueProvinceRows, selectedOverviewIssueDistrictRows, issueDetailScopeOptions, activeIssueDetailScope, overviewIssueColorMap, selectedOverviewIssueColor, activeOverviewMapIssueColor, overviewMapRecords, overviewMetricTotals, selectedOverviewMapProvinceName, selectedOverviewMapDistrictRows, selectedOverviewMapDistrictName, selectedOverviewIssueChartHeight, selectedHealthIssueCount, overviewFilterOptions, overviewChartRows, isOverviewMode, coverageChartTitle, selectedProvinceIssueRecords, handleOverviewChartBarClick, clearMapFilters, clearTableFilters, selectDashboardHome, selectDashboardAgencyOverview, selectDashboardAgency, selectDashboardInsight, exportKpiSummaryCsv, kpiStatusRows, kpiAlerts, kpiStatusCounts, overallRiskLevel, readinessChecks } = model;
   const savedRecordsPanel = <DashboardSavedRecordsPanel model={model} />;
   return (
     <section className="section" id="dashboard-section">
@@ -24,10 +24,11 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
         <DashboardAgencySelector
           agencies={dashboardMenuAgencies}
           selectedAgencyCode={activeAgencyFilter}
-          isOverviewActive={!activeAgencyFilter && !activeProvinceFilter && !selectedDistrictCode}
+          isHomeActive={dashboardRootView === "home" && isOverviewMode}
+          isAgencyOverviewActive={dashboardRootView === "agencyOverview" && isOverviewMode}
           isOverviewDisabled={Boolean(accessScope?.agencyCode)}
           lockedAgencyCode={accessScope?.agencyCode ?? null}
-          activeInsightTab={isOverviewMode && dashboardInsightTab !== "assessment" ? dashboardInsightTab : null}
+          activeInsightTab={dashboardRootView === "home" && isOverviewMode && dashboardInsightTab !== "assessment" ? dashboardInsightTab : null}
           hasAccountMenu={model.viewMode === "public"}
           currentUser={model.currentUser ?? null}
           isUserLoading={model.isUserLoading}
@@ -35,7 +36,8 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
           onSelectWorkspaceView={model.onSelectWorkspaceView}
           onLoggedOut={model.onLoggedOut}
           onSelectInsight={selectDashboardInsight}
-          onSelectOverview={selectDashboardOverview}
+          onSelectHome={selectDashboardHome}
+          onSelectAgencyOverview={selectDashboardAgencyOverview}
           onSelectAgency={selectDashboardAgency}
         />
         <div className="dashboard-workspace__main">
@@ -51,7 +53,7 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
               onFormDataChange={(nextFormData) => model.onFormDataChange?.(nextFormData)}
               onDataSaved={() => model.onDataSaved?.()}
             />
-          ) : isOverviewMode ? (
+          ) : dashboardRootView === "home" && isOverviewMode ? (
             <div className="dashboard-overview">
               {selectedOverviewIssue ? (
                 <div className="issue-detail-view">
@@ -407,6 +409,10 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
             selectedAgencyCode={activeAgencyFilter || formData.agencyCode}
             selectedProvinceFromChart={activeProvinceFilter}
             selectedDistrictFromMap={selectedDistrictCode}
+            issueRecords={overviewMapRecords}
+            issueColorMap={overviewIssueColorMap}
+            selectedIssue={selectedHealthIssue}
+            selectedIssueColor={overviewIssueColorMap[selectedHealthIssue] ?? "#1d9bf0"}
             accessScope={accessScope}
             onSelectDistrictForIntake={onSelectDistrictForIntake}
             onSelectAgency={(agencyCode) => {
@@ -505,7 +511,10 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
         <article className="panel">
           <div className="dashboard-context-head">
             <div>
-              <h3>{coverageChartTitle}</h3>
+              <h3>{isOverviewMode ? "ภาพรวมการขับเคลื่อนงาน พชอ./พชข. จำแนกตามพื้นที่รับผิดชอบของ สคร." : coverageChartTitle}</h3>
+              {isOverviewMode ? (
+                <p>สรุปจำนวน สคร. จังหวัด และอำเภอ/เขตที่มีการขับเคลื่อนงานป้องกันควบคุมโรคและภัยสุขภาพ</p>
+              ) : null}
             </div>
             {activeAgencyFilter && (activeProvinceFilter || selectedDistrictCode || selectedSubdistrictCode || selectedHealthIssue || selectedOverviewIssue) ? (
               <button
@@ -520,26 +529,25 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
 
           <div className="dashboard-context-metrics" aria-label="ตัวชี้วัดตามบริบท Dashboard">
             <div>
-              <span>{activeAgencyFilter ? "จังหวัดใน สคร." : "สคร.ที่มีข้อมูล"}</span>
-              <strong>{selectedAgencyAreaTotals.provinceCount.toLocaleString("th-TH")}</strong>
+              <span>สคร.ที่มีการขับเคลื่อนงาน</span>
+              <strong>{agencyOverviewTotals.activeAgencyCount.toLocaleString("th-TH")} / {agencyOverviewTotals.agencyCount.toLocaleString("th-TH")} สคร.</strong>
             </div>
             <div>
-              <span>{activeAgencyFilter ? "อำเภอทั้งหมดใน สคร." : "จังหวัดที่มีข้อมูล"}</span>
-              <strong>{selectedAgencyAreaTotals.districtCount.toLocaleString("th-TH")}</strong>
+              <span>จังหวัดที่มีการขับเคลื่อนงาน</span>
+              <strong>{agencyOverviewTotals.activeProvinceCount.toLocaleString("th-TH")} / {agencyOverviewTotals.provinceCount.toLocaleString("th-TH")} จังหวัด</strong>
             </div>
             <div>
-              <span>ประเด็นการขับเคลื่อนงาน พชอ/พชข</span>
-              <strong>{healthIssueDonutTotal.toLocaleString("th-TH")}</strong>
+              <span>อำเภอ/เขตที่มีการขับเคลื่อนงาน</span>
+              <strong>{agencyOverviewTotals.activeDistrictCount.toLocaleString("th-TH")} / {agencyOverviewTotals.districtCount.toLocaleString("th-TH")} อำเภอ/เขต</strong>
             </div>
             <div>
-              <span>ร้อยละการรายงานของอำเภอ</span>
-              <strong>{selectedAgencyAreaTotals.submittedPercent.toLocaleString("th-TH", { maximumFractionDigits: 2 })}%</strong>
-              <p>ส่ง {selectedAgencyAreaTotals.submittedDistrictCount.toLocaleString("th-TH")} อำเภอ</p>
+              <span>ประเด็นขับเคลื่อนงานที่พบ</span>
+              <strong>{healthIssueDonutTotal.toLocaleString("th-TH")} / {overviewMetricTotals.issueCount.toLocaleString("th-TH")} ประเด็น</strong>
             </div>
             <div>
-              <span>ร้อยละอำเภอที่ยังไม่ส่ง</span>
-              <strong>{selectedAgencyAreaTotals.pendingPercent.toLocaleString("th-TH", { maximumFractionDigits: 2 })}%</strong>
-              <p>ยังไม่ส่ง {selectedAgencyAreaTotals.pendingDistrictCount.toLocaleString("th-TH")} อำเภอ</p>
+              <span>ความครอบคลุมระดับอำเภอ/เขต</span>
+              <strong>{Math.round(agencyOverviewTotals.coveragePercent).toLocaleString("th-TH")}%</strong>
+              <p>{agencyOverviewTotals.activeDistrictCount.toLocaleString("th-TH")} จาก {agencyOverviewTotals.districtCount.toLocaleString("th-TH")} อำเภอ/เขต</p>
             </div>
           </div>
 
@@ -676,11 +684,11 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
             </>
           ) : null}
           {!selectedHealthIssue && !selectedDistrictCode && !isDistrictMode ? (
-            <div className="province-progress-panel" aria-label="ความคืบหน้าการส่งงานรายจังหวัดตาม สคร.">
+            <div className="province-progress-panel" aria-label="ความครอบคลุมการขับเคลื่อนงานรายจังหวัดจำแนกตาม สคร.">
               <div className="province-progress-panel__header">
                 <div>
-                  <h4>ความคืบหน้าการส่งงานรายจังหวัด</h4>
-                  <p>นับอำเภอที่มีรายการส่งงานแล้ว เทียบกับอำเภอทั้งหมดในจังหวัด</p>
+                  <h4>ความครอบคลุมการขับเคลื่อนงานรายจังหวัด จำแนกตาม สคร.</h4>
+                  <p>นับอำเภอ/เขตที่มีประเด็นขับเคลื่อนงานอย่างน้อย 1 ประเด็น โดยไม่นับรายการซ้ำ</p>
                 </div>
 
               </div>
@@ -694,7 +702,9 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
                       {!activeAgencyFilter ? (
                         <div className="province-progress-group__title">
                           <strong>{group.agencyName}</strong>
-                          <span>{group.provinces.length.toLocaleString("th-TH")} จังหวัด</span>
+                          <span>
+                            {group.provinces.length.toLocaleString("th-TH")} จังหวัด · {group.totalDistricts.toLocaleString("th-TH")} อำเภอ/เขต · มีข้อมูล {group.submittedDistricts.toLocaleString("th-TH")} อำเภอ/เขต
+                          </span>
                         </div>
                       ) : null}
                       <div className="province-progress-group__rows">

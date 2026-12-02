@@ -9,7 +9,7 @@ import { loadDistrictHealthIssueSummary } from "@/services/health-issue-service"
 import { subscribeToHealthIssueCatalogChanges } from "@/services/health-issue-catalog-events";
 import type { AgencyCoverageRow, AgencyProvinceMapRow, AgencyOption, District, HealthIssueOption, IntakeEvaluationStatus, IntakeRecordRow, KpiSummaryRow, Province, ProvinceCoverageRow } from "@/types/mvp";
 import { fiscalYears, getRelatedLabel, latestRecordsPageSize } from "./dashboard-shared";
-import type { AgencySubmissionProgressGroup, DashboardInsightTab, DashboardSectionProps, ProvinceHealthIssueRecord, SavedRecordDraft } from "./dashboard-shared";
+import type { AgencySubmissionProgressGroup, DashboardInsightTab, DashboardRootView, DashboardSectionProps, ProvinceHealthIssueRecord, SavedRecordDraft } from "./dashboard-shared";
 
 export function useDashboardBase(props: DashboardSectionProps) {
   const { formData, refreshKey, accessScope, viewMode = "backoffice", hideSavedRecords = false, onSelectDistrictForIntake } = props;
@@ -53,6 +53,7 @@ export function useDashboardBase(props: DashboardSectionProps) {
   const [isHealthIssueCatalogLoaded, setIsHealthIssueCatalogLoaded] = useState(false);
   const [healthIssueCatalogRefreshKey, setHealthIssueCatalogRefreshKey] = useState(0);
   const [dashboardInsightTab, setDashboardInsightTab] = useState<DashboardInsightTab>("assessment");
+  const [dashboardRootView, setDashboardRootView] = useState<DashboardRootView>("home");
   const [selectedHealthIssue, setSelectedHealthIssue] = useState("");
   const [selectedOverviewIssue, setSelectedOverviewIssue] = useState("");
   const [selectedOverviewMapIssue, setSelectedOverviewMapIssue] = useState("");
@@ -504,6 +505,8 @@ export function useDashboardBase(props: DashboardSectionProps) {
         groups.set(agencyCode, {
           agencyCode,
           agencyName,
+          totalDistricts: 0,
+          submittedDistricts: 0,
           provinces: [],
         });
       }
@@ -525,6 +528,8 @@ export function useDashboardBase(props: DashboardSectionProps) {
     return [...groups.values()]
       .map((group) => ({
         ...group,
+        totalDistricts: group.provinces.reduce((total, province) => total + province.totalDistricts, 0),
+        submittedDistricts: group.provinces.reduce((total, province) => total + province.submittedDistricts, 0),
         provinces: group.provinces.sort((a, b) => a.provinceName.localeCompare(b.provinceName, "th")),
       }))
       .sort((a, b) => (agencyOrder.get(a.agencyCode) ?? 999) - (agencyOrder.get(b.agencyCode) ?? 999));
@@ -539,15 +544,38 @@ export function useDashboardBase(props: DashboardSectionProps) {
 
   const selectedIssueProvinceCode = activeProvinceFilter;
 
+  const agencyOverviewTotals = useMemo(() => {
+    const dpcCodes = new Set(dashboardMenuAgencies.map((agency) => agency.code));
+    const dpcGroups = provinceSubmissionGroups.filter((group) => dpcCodes.has(group.agencyCode));
+    const provinceRows = dpcGroups.flatMap((group) => group.provinces);
+    const agencyCount = activeAgencyFilter && dpcCodes.has(activeAgencyFilter) ? 1 : dashboardMenuAgencies.length;
+    const activeAgencyCount = dpcGroups.filter((group) => group.submittedDistricts > 0).length;
+    const provinceCount = provinceRows.length;
+    const activeProvinceCount = provinceRows.filter((province) => province.submittedDistricts > 0).length;
+    const districtCount = provinceRows.reduce((total, province) => total + province.totalDistricts, 0);
+    const activeDistrictCount = provinceRows.reduce((total, province) => total + province.submittedDistricts, 0);
+    const coveragePercent = districtCount > 0 ? Number(((activeDistrictCount * 100) / districtCount).toFixed(2)) : 0;
+
+    return {
+      agencyCount,
+      activeAgencyCount,
+      provinceCount,
+      activeProvinceCount,
+      districtCount,
+      activeDistrictCount,
+      coveragePercent,
+    };
+  }, [activeAgencyFilter, dashboardMenuAgencies, provinceSubmissionGroups]);
+
   const selectedAgencyAreaTotals = useMemo(() => {
     if (!activeAgencyFilter) {
       return {
-        provinceCount: agencyActiveCount,
-        districtCount: provinceActiveCount,
-        submittedDistrictCount: 0,
-        pendingDistrictCount: 0,
-        submittedPercent: 0,
-        pendingPercent: 0,
+        provinceCount: overviewAreaTotals.provinceCount,
+        districtCount: overviewAreaTotals.districtCount,
+        submittedDistrictCount: overviewAreaTotals.submittedDistrictCount,
+        pendingDistrictCount: overviewAreaTotals.pendingDistrictCount,
+        submittedPercent: overviewAreaTotals.submittedPercent,
+        pendingPercent: overviewAreaTotals.pendingPercent,
       };
     }
 
@@ -584,7 +612,7 @@ export function useDashboardBase(props: DashboardSectionProps) {
       submittedPercent,
       pendingPercent,
     };
-  }, [activeAgencyFilter, agencyActiveCount, agencyProvinceMap, districts, provinceActiveCount, submittedDistrictCodesByProvince]);
+  }, [activeAgencyFilter, agencyProvinceMap, districts, overviewAreaTotals, submittedDistrictCodesByProvince]);
 
   // Load district health issues
   useEffect(() => {
@@ -618,5 +646,5 @@ export function useDashboardBase(props: DashboardSectionProps) {
   }, [activeHealthIssueMembershipIds, selectedDistrictCode, selectedFiscalYear]);
 
 
-  return { formData, refreshKey, accessScope, viewMode, hideSavedRecords, onSelectDistrictForIntake, mapRef, rows, setRows, loading, setLoading, totalCount, setTotalCount, agencyActiveCount, setAgencyActiveCount, provinceActiveCount, setProvinceActiveCount, topAgency, setTopAgency, topProvince, setTopProvince, agencies, setAgencies, provinces, setProvinces, districts, setDistricts, agencyProvinceMap, setAgencyProvinceMap, agencyCoverage, setAgencyCoverage, provinceCoverage, setProvinceCoverage, submittedDistrictCodesByProvince, setSubmittedDistrictCodesByProvince, districtRecordCount, setDistrictRecordCount, kpiSummaryRows, setKpiSummaryRows, previousKpiSummaryRows, setPreviousKpiSummaryRows, selectedFiscalYear, setSelectedFiscalYear, selectedKpiFiscalYear, setSelectedKpiFiscalYear, filterAgency, setFilterAgency, filterProvince, setFilterProvince, selectedDistrictCode, setSelectedDistrictCode, selectedSubdistrictCode, setSelectedSubdistrictCode, selectedDistrictName, districtHealthIssueData, setDistrictHealthIssueData, districtHealthIssueTotal, setDistrictHealthIssueTotal, districtHealthIssueLoading, setDistrictHealthIssueLoading, provinceHealthIssueRecords, setProvinceHealthIssueRecords, healthIssueScopeRecords, setHealthIssueScopeRecords, masterHealthIssues, setMasterHealthIssues, dashboardInsightTab, setDashboardInsightTab, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, setSelectedOverviewIssue, selectedOverviewMapIssue, setSelectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, setIssueDetailScope, overviewFilter, setOverviewFilter, latestRecordsPage, setLatestRecordsPage, recordsRefreshKey, setRecordsRefreshKey, editingRecordId, setEditingRecordId, editDraft, setEditDraft, recordActionMessage, setRecordActionMessage, savingRecordId, setSavingRecordId, deletingRecordId, setDeletingRecordId, activeAgencyFilter, activeProvinceFilter, canViewSavedRecords, visibleAgencyCodes, visibleProvinceCodes, visibleAgencies, visibleProvinces, dashboardProvinceOptions, dashboardDistrictOptions, editProvinceOptions, editDistrictOptions, visibleAgencyCoverage, visibleProvinceCoverage, showAdvancedPanels, latestRecordsPageCount, latestRecordsStart, latestRecordsEnd, dashboardMenuAgencies, overviewAreaTotals, selectedAgencyLabel, selectedProvinceLabel, selectedMapAgencyLabel, activeFilterChips, districtCountByProvince, provinceSubmissionGroups, selectedIssueProvinceCode, selectedAgencyAreaTotals };
+  return { formData, refreshKey, accessScope, viewMode, hideSavedRecords, onSelectDistrictForIntake, mapRef, rows, setRows, loading, setLoading, totalCount, setTotalCount, agencyActiveCount, setAgencyActiveCount, provinceActiveCount, setProvinceActiveCount, topAgency, setTopAgency, topProvince, setTopProvince, agencies, setAgencies, provinces, setProvinces, districts, setDistricts, agencyProvinceMap, setAgencyProvinceMap, agencyCoverage, setAgencyCoverage, provinceCoverage, setProvinceCoverage, submittedDistrictCodesByProvince, setSubmittedDistrictCodesByProvince, districtRecordCount, setDistrictRecordCount, kpiSummaryRows, setKpiSummaryRows, previousKpiSummaryRows, setPreviousKpiSummaryRows, selectedFiscalYear, setSelectedFiscalYear, selectedKpiFiscalYear, setSelectedKpiFiscalYear, filterAgency, setFilterAgency, filterProvince, setFilterProvince, selectedDistrictCode, setSelectedDistrictCode, selectedSubdistrictCode, setSelectedSubdistrictCode, selectedDistrictName, districtHealthIssueData, setDistrictHealthIssueData, districtHealthIssueTotal, setDistrictHealthIssueTotal, districtHealthIssueLoading, setDistrictHealthIssueLoading, provinceHealthIssueRecords, setProvinceHealthIssueRecords, healthIssueScopeRecords, setHealthIssueScopeRecords, masterHealthIssues, setMasterHealthIssues, dashboardInsightTab, setDashboardInsightTab, dashboardRootView, setDashboardRootView, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, setSelectedOverviewIssue, selectedOverviewMapIssue, setSelectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, setIssueDetailScope, overviewFilter, setOverviewFilter, latestRecordsPage, setLatestRecordsPage, recordsRefreshKey, setRecordsRefreshKey, editingRecordId, setEditingRecordId, editDraft, setEditDraft, recordActionMessage, setRecordActionMessage, savingRecordId, setSavingRecordId, deletingRecordId, setDeletingRecordId, activeAgencyFilter, activeProvinceFilter, canViewSavedRecords, visibleAgencyCodes, visibleProvinceCodes, visibleAgencies, visibleProvinces, dashboardProvinceOptions, dashboardDistrictOptions, editProvinceOptions, editDistrictOptions, visibleAgencyCoverage, visibleProvinceCoverage, showAdvancedPanels, latestRecordsPageCount, latestRecordsStart, latestRecordsEnd, dashboardMenuAgencies, overviewAreaTotals, selectedAgencyLabel, selectedProvinceLabel, selectedMapAgencyLabel, activeFilterChips, districtCountByProvince, provinceSubmissionGroups, selectedIssueProvinceCode, agencyOverviewTotals, selectedAgencyAreaTotals };
 }

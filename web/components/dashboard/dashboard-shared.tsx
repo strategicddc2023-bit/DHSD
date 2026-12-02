@@ -62,6 +62,8 @@ export type ProvinceSubmissionProgress = {
 export type AgencySubmissionProgressGroup = {
   agencyCode: string;
   agencyName: string;
+  totalDistricts: number;
+  submittedDistricts: number;
   provinces: ProvinceSubmissionProgress[];
 };
 
@@ -96,6 +98,7 @@ export type HealthIssueDonutRow = {
 };
 
 export type DashboardInsightTab = "assessment" | "evaluation" | "group";
+export type DashboardRootView = "home" | "agencyOverview";
 
 export type HealthIssueEvaluationRow = {
   issue: string;

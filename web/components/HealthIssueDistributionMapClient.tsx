@@ -3,7 +3,14 @@ import L from "leaflet";
 import { GeoJSON, MapContainer, useMap } from "react-leaflet";
 import type { Layer, PathOptions } from "leaflet";
 import type { FeatureCollection } from "geojson";
-import type { HealthIssueDistributionMapProps, HealthIssueDistributionRecord } from "@/components/HealthIssueDistributionMap";
+import type { HealthIssueDistributionMapProps } from "@/components/HealthIssueDistributionMap";
+import {
+  mapColorWithOpacity,
+  mapOpacityForCount,
+  summarizeHealthIssuesByArea,
+  topHealthIssuesLabel,
+} from "@/components/maps/health-issue-map-utils";
+import type { AreaIssueSummary } from "@/components/maps/health-issue-map-utils";
 import { loadDistrictBoundaries, loadProvinceBoundaries } from "@/services/map-boundary-service";
 import type { DistrictBoundaryCollection, DistrictBoundaryProperties, ProvinceBoundaryCollection, ProvinceBoundaryProperties } from "@/types/map";
 
@@ -12,56 +19,6 @@ const fallbackIssueColor = "#1d9bf0";
 
 type ProvinceFeatureLike = { properties: ProvinceBoundaryProperties };
 type DistrictFeatureLike = { properties: DistrictBoundaryProperties };
-type AreaIssueSummary = { count: number; dominantIssue: string; issueCounts: Map<string, number> };
-
-function summarizeByArea(records: HealthIssueDistributionRecord[], keyOf: (record: HealthIssueDistributionRecord) => string) {
-  const summaries = new Map<string, AreaIssueSummary>();
-
-  records.forEach((record) => {
-    const key = keyOf(record);
-    const issue = record.issue.trim();
-    if (!key || !issue) return;
-    const summary = summaries.get(key) ?? { count: 0, dominantIssue: issue, issueCounts: new Map<string, number>() };
-    const issueCount = (summary.issueCounts.get(issue) ?? 0) + 1;
-    summary.count += 1;
-    summary.issueCounts.set(issue, issueCount);
-    const dominantCount = summary.issueCounts.get(summary.dominantIssue) ?? 0;
-    if (issueCount > dominantCount || (issueCount === dominantCount && issue.localeCompare(summary.dominantIssue, "th") < 0)) {
-      summary.dominantIssue = issue;
-    }
-    summaries.set(key, summary);
-  });
-
-  return summaries;
-}
-
-function colorWithOpacity(hex: string, opacity: number) {
-  const clean = hex.replace("#", "");
-  if (clean.length !== 6) return hex;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-}
-
-function opacityForCount(count: number, max: number) {
-  if (count <= 0 || max <= 0) return 0.12;
-  const ratio = count / max;
-  if (ratio >= 0.75) return 0.86;
-  if (ratio >= 0.5) return 0.7;
-  if (ratio >= 0.25) return 0.54;
-  return 0.38;
-}
-
-function topIssuesLabel(summary: AreaIssueSummary | undefined) {
-  if (!summary) return "ไม่มีข้อมูล";
-  return [...summary.issueCounts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th"))
-    .slice(0, 3)
-    .map(([issue, count]) => `${issue}: ${count.toLocaleString("th-TH")}`)
-    .join("<br/>");
-}
-
 function MapBoundsController({ boundaries, selectedDistrictCode, maxZoom }: { boundaries: DistrictBoundaryCollection | ProvinceBoundaryCollection | null; selectedDistrictCode?: string; maxZoom: number }) {
   const map = useMap();
 
@@ -102,8 +59,8 @@ export default function HealthIssueDistributionMapClient({
     const issue = selectedIssue.trim();
     return issue ? records.filter((record) => record.issue === issue) : records;
   }, [records, selectedIssue]);
-  const provinceSummaries = useMemo(() => summarizeByArea(visibleRecords, (record) => record.provinceCode), [visibleRecords]);
-  const districtSummaries = useMemo(() => summarizeByArea(visibleRecords, (record) => record.districtCode), [visibleRecords]);
+  const provinceSummaries = useMemo(() => summarizeHealthIssuesByArea(visibleRecords, (record) => record.provinceCode), [visibleRecords]);
+  const districtSummaries = useMemo(() => summarizeHealthIssuesByArea(visibleRecords, (record) => record.districtCode), [visibleRecords]);
   const maxProvinceCount = useMemo(() => Math.max(0, ...[...provinceSummaries.values()].map((summary) => summary.count)), [provinceSummaries]);
   const maxDistrictCount = useMemo(() => Math.max(0, ...[...districtSummaries.values()].map((summary) => summary.count)), [districtSummaries]);
   const activeDistrictBoundaries = selectedProvinceCode ? districtBoundaries : null;
@@ -167,7 +124,7 @@ export default function HealthIssueDistributionMapClient({
     const summary = provinceSummaries.get(provinceCode);
     const count = summary?.count ?? 0;
     const selected = selectedProvinceCode === provinceCode;
-    const fillColor = count > 0 ? colorWithOpacity(resolveIssueColor(summary), opacityForCount(count, maxProvinceCount)) : "#e2e8f0";
+    const fillColor = count > 0 ? mapColorWithOpacity(resolveIssueColor(summary), mapOpacityForCount(count, maxProvinceCount)) : "#e2e8f0";
 
     return {
       color: selected ? "#0f172a" : count > 0 ? "#ffffff" : "#cbd5e1",
@@ -182,7 +139,7 @@ export default function HealthIssueDistributionMapClient({
     const summary = districtSummaries.get(districtCode);
     const count = summary?.count ?? 0;
     const selected = selectedDistrictCode === districtCode;
-    const fillColor = count > 0 ? colorWithOpacity(resolveIssueColor(summary), opacityForCount(count, maxDistrictCount)) : "#e2e8f0";
+    const fillColor = count > 0 ? mapColorWithOpacity(resolveIssueColor(summary), mapOpacityForCount(count, maxDistrictCount)) : "#e2e8f0";
 
     return {
       color: selected ? "#0f172a" : count > 0 ? "#ffffff" : "#cbd5e1",
@@ -197,7 +154,7 @@ export default function HealthIssueDistributionMapClient({
     const summary = provinceSummaries.get(provinceCode);
     const count = summary?.count ?? 0;
     const title = selectedIssue || "ทุกประเด็น";
-    layer.bindTooltip(`<strong>${feature.properties.province_name}</strong><br/>${title}<br/>${count.toLocaleString("th-TH")} ประเด็น<br/>${topIssuesLabel(summary)}`, { sticky: true });
+    layer.bindTooltip(`<strong>${feature.properties.province_name}</strong><br/>${title}<br/>${count.toLocaleString("th-TH")} ประเด็น<br/>${topHealthIssuesLabel(summary)}`, { sticky: true });
     layer.on("click", () => {
       if (count <= 0) return;
       onSelectProvince?.(provinceCode);
@@ -209,7 +166,7 @@ export default function HealthIssueDistributionMapClient({
     const summary = districtSummaries.get(districtCode);
     const count = summary?.count ?? 0;
     const title = selectedIssue || "ทุกประเด็น";
-    layer.bindTooltip(`<strong>${feature.properties.district_name}</strong><br/>${title}<br/>${count.toLocaleString("th-TH")} ประเด็น<br/>${topIssuesLabel(summary)}`, { sticky: true });
+    layer.bindTooltip(`<strong>${feature.properties.district_name}</strong><br/>${title}<br/>${count.toLocaleString("th-TH")} ประเด็น<br/>${topHealthIssuesLabel(summary)}`, { sticky: true });
     layer.on("click", () => {
       if (count <= 0) return;
       onSelectDistrict?.(districtCode);

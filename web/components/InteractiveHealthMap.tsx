@@ -11,6 +11,15 @@ export type InteractiveHealthMapProps = {
   selectedProvinceFromChart?: string;
   selectedDistrictFromMap?: string;
   selectedSubdistrictFromMap?: string;
+  issueRecords?: Array<{
+    provinceCode: string;
+    districtCode: string;
+    districtName: string;
+    issue: string;
+  }>;
+  issueColorMap?: Record<string, string>;
+  selectedIssue?: string;
+  selectedIssueColor?: string;
   onSelectAgency?: (agencyCode: string) => void;
   onSelectProvince?: (provinceCode: string) => void;
   onSelectDistrict?: (districtCode: string) => void;

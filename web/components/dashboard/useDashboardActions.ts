@@ -13,7 +13,7 @@ import type { CoverageChartRow, DashboardInsightTab, SavedRecordDraft } from "./
 type DashboardActionInput = ReturnType<typeof import("./useDashboardBase").useDashboardBase> & ReturnType<typeof import("./useDashboardInsights").useDashboardInsights>;
 
 export function useDashboardActions(model: DashboardActionInput) {
-  const { accessScope, mapRef, rows, agencies, provinces, districts, agencyProvinceMap, provinceCoverage, kpiSummaryRows, previousKpiSummaryRows, selectedKpiFiscalYear, masterHealthIssues, setFilterAgency, setFilterProvince, setSelectedDistrictCode, setSelectedSubdistrictCode, setDashboardInsightTab, setSelectedHealthIssue, setSelectedOverviewIssue, setSelectedOverviewMapIssue, overviewFilter, setRecordsRefreshKey, editingRecordId, setEditingRecordId, editDraft, setEditDraft, setRecordActionMessage, setSavingRecordId, setDeletingRecordId, activeAgencyFilter, activeProvinceFilter } = model;
+  const { accessScope, mapRef, rows, agencies, provinces, districts, agencyProvinceMap, provinceCoverage, kpiSummaryRows, previousKpiSummaryRows, selectedKpiFiscalYear, masterHealthIssues, setFilterAgency, setFilterProvince, setSelectedDistrictCode, setSelectedSubdistrictCode, setDashboardInsightTab, setDashboardRootView, setSelectedHealthIssue, setSelectedOverviewIssue, setSelectedOverviewMapIssue, overviewFilter, setRecordsRefreshKey, editingRecordId, setEditingRecordId, editDraft, setEditDraft, setRecordActionMessage, setSavingRecordId, setDeletingRecordId, activeAgencyFilter, activeProvinceFilter } = model;
   const handleOverviewChartBarClick = (entry: { payload?: CoverageChartRow }) => {
     const code = entry.payload?.code;
     if (!code) {
@@ -89,7 +89,24 @@ export function useDashboardActions(model: DashboardActionInput) {
     setSelectedDistrictCode("");
   };
 
-  const selectDashboardOverview = () => {
+  const selectDashboardHome = () => {
+    setDashboardRootView("home");
+    setDashboardInsightTab("assessment");
+    if (!accessScope?.agencyCode) {
+      setFilterAgency("");
+    }
+    if (!accessScope?.provinceCode) {
+      setFilterProvince("");
+    }
+    setSelectedDistrictCode("");
+    setSelectedSubdistrictCode("");
+    setSelectedHealthIssue("");
+    setSelectedOverviewIssue("");
+    setSelectedOverviewMapIssue("");
+  };
+
+  const selectDashboardAgencyOverview = () => {
+    setDashboardRootView("agencyOverview");
     setDashboardInsightTab("assessment");
     if (!accessScope?.agencyCode) {
       setFilterAgency("");
@@ -105,6 +122,7 @@ export function useDashboardActions(model: DashboardActionInput) {
   };
 
   const selectDashboardAgency = (agencyCode: string) => {
+    setDashboardRootView("agencyOverview");
     setDashboardInsightTab("assessment");
     if (!accessScope?.agencyCode) {
       setFilterAgency(agencyCode);
@@ -121,6 +139,7 @@ export function useDashboardActions(model: DashboardActionInput) {
 
 
   const selectDashboardInsight = (tab: Exclude<DashboardInsightTab, "assessment">) => {
+    setDashboardRootView("home");
     if (!accessScope?.agencyCode) {
       setFilterAgency("");
     }
@@ -136,7 +155,7 @@ export function useDashboardActions(model: DashboardActionInput) {
   };
   const handleDashboardAgencyChange = (agencyCode: string) => {
     if (!agencyCode) {
-      selectDashboardOverview();
+      selectDashboardAgencyOverview();
       return;
     }
 
@@ -399,5 +418,5 @@ export function useDashboardActions(model: DashboardActionInput) {
     return checks;
   }, [agencies.length, kpiAlerts.length, kpiSummaryRows.length, provinceCoverage]);
 
-  return { handleOverviewChartBarClick, handleCoverageChartBarClick, clearMapFilters, clearTableFilters, selectDashboardOverview, selectDashboardAgency, selectDashboardInsight, handleDashboardAgencyChange, handleDashboardProvinceChange, handleDashboardDistrictChange, beginEditRecord, cancelEditRecord, updateEditDraft, saveEditedRecord, deleteRecord, exportLatestRowsCsv, exportKpiSummaryCsv, kpiSummary, previousKpiSummaryMap, kpiStatusRows, kpiAlerts, kpiForecastRows, kpiStatusCounts, overallRiskLevel, readinessChecks };
+  return { handleOverviewChartBarClick, handleCoverageChartBarClick, clearMapFilters, clearTableFilters, selectDashboardHome, selectDashboardAgencyOverview, selectDashboardAgency, selectDashboardInsight, handleDashboardAgencyChange, handleDashboardProvinceChange, handleDashboardDistrictChange, beginEditRecord, cancelEditRecord, updateEditDraft, saveEditedRecord, deleteRecord, exportLatestRowsCsv, exportKpiSummaryCsv, kpiSummary, previousKpiSummaryMap, kpiStatusRows, kpiAlerts, kpiForecastRows, kpiStatusCounts, overallRiskLevel, readinessChecks };
 }

@@ -11,7 +11,8 @@ type DashboardInsightMenuKey = "evaluation" | "group";
 type DashboardAgencySelectorProps = {
   agencies: AgencyOption[];
   selectedAgencyCode: string;
-  isOverviewActive: boolean;
+  isHomeActive: boolean;
+  isAgencyOverviewActive: boolean;
   isOverviewDisabled?: boolean;
   lockedAgencyCode?: string | null;
   activeInsightTab?: DashboardInsightMenuKey | null;
@@ -22,7 +23,8 @@ type DashboardAgencySelectorProps = {
   onSelectWorkspaceView?: (view: WorkspaceMenuView) => void;
   onLoggedOut?: () => void;
   onSelectInsight?: (tab: DashboardInsightMenuKey) => void;
-  onSelectOverview: () => void;
+  onSelectHome: () => void;
+  onSelectAgencyOverview: () => void;
   onSelectAgency: (agencyCode: string) => void;
 };
 
@@ -170,7 +172,8 @@ function ChevronIcon({ isOpen }: { isOpen: boolean }) {
 export default function DashboardAgencySelector({
   agencies,
   selectedAgencyCode,
-  isOverviewActive,
+  isHomeActive,
+  isAgencyOverviewActive,
   isOverviewDisabled = false,
   lockedAgencyCode = null,
   activeInsightTab = null,
@@ -181,7 +184,8 @@ export default function DashboardAgencySelector({
   onSelectWorkspaceView,
   onLoggedOut,
   onSelectInsight,
-  onSelectOverview,
+  onSelectHome,
+  onSelectAgencyOverview,
   onSelectAgency,
 }: DashboardAgencySelectorProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -191,17 +195,22 @@ export default function DashboardAgencySelector({
   const selectedValue = selectedAgencyCode || "";
   const selectedAgency = agencies.find((agency) => agency.code === selectedValue) ?? null;
   const isDashboardView = activeWorkspaceView === "dashboard";
-  const isHomeSelected = isDashboardView && isOverviewActive && !activeInsightTab;
-  const isAgencySectionActive = isDashboardView && Boolean(selectedValue);
+  const isHomeSelected = isDashboardView && isHomeActive && !activeInsightTab;
+  const isAgencySectionActive = isDashboardView && (isAgencyOverviewActive || Boolean(selectedValue));
   const isEvaluationSelected = isDashboardView && activeInsightTab === "evaluation";
   const isGroupSelected = isDashboardView && activeInsightTab === "group";
   const isSuperadmin = currentUser?.role === "superadmin";
   const isAdmin = currentUser?.role === "admin";
   const isStandardUser = currentUser?.role === "user";
 
-  const handleSelectOverviewView = () => {
+  const handleSelectHomeView = () => {
     onSelectWorkspaceView?.("dashboard");
-    onSelectOverview();
+    onSelectHome();
+  };
+
+  const handleSelectAgencyOverviewView = () => {
+    onSelectWorkspaceView?.("dashboard");
+    onSelectAgencyOverview();
   };
 
   const handleSelectAgencyView = (agencyCode: string) => {
@@ -268,7 +277,7 @@ export default function DashboardAgencySelector({
         <button
           type="button"
           className={`tail-sidebar__item${isHomeSelected ? " is-active" : ""}`}
-          onClick={handleSelectOverviewView}
+          onClick={handleSelectHomeView}
           disabled={isOverviewDisabled}
           title="หน้าแรก สรุปภาพรวม"
         >
@@ -304,8 +313,8 @@ export default function DashboardAgencySelector({
               {!lockedAgencyCode && (
                 <button
                   type="button"
-                  className={`tail-sidebar__subitem${isDashboardView && !selectedValue ? " is-active" : ""}`}
-                  onClick={handleSelectOverviewView}
+                  className={`tail-sidebar__subitem${isAgencyOverviewActive ? " is-active" : ""}`}
+                  onClick={handleSelectAgencyOverviewView}
                   disabled={isOverviewDisabled}
                 >
                   <span className="tail-sidebar__dot" aria-hidden="true" />

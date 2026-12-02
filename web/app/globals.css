@@ -1997,6 +1997,13 @@ input {
   color: #0f3349;
 }
 
+.dashboard-context-head p {
+  margin: 4px 0 0;
+  color: #5d7590;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 .dashboard-context-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3045,8 +3052,8 @@ thead th {
 }
 
 .interactive-map__canvas {
-  min-height: 400px;
-  height: clamp(300px, 45vw, 400px);
+  min-height: 440px;
+  height: clamp(440px, 52vh, 560px);
   max-width: 100%;
   margin: 0 auto;
   overflow: hidden;
