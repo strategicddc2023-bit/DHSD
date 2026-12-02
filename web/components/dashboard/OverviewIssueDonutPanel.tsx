@@ -86,6 +86,7 @@ export default function OverviewIssueDonutPanel({ model }: OverviewIssueDonutPan
     overviewIssueDonutRows,
     overviewIssueTotal,
     overviewMetricTotals,
+    overviewAreaTotals,
     masterHealthIssues,
     selectedOverviewMapDistrictName,
     selectedOverviewMapProvinceName,
@@ -170,12 +171,14 @@ export default function OverviewIssueDonutPanel({ model }: OverviewIssueDonutPan
         provinceCount: 0,
         totalDistrictCount: 0,
         districtCount: otherTotal,
-        percent: overviewIssueTotal > 0 ? Number(((otherTotal / overviewIssueTotal) * 100).toFixed(2)) : 0,
+        percent: overviewAreaTotals.submittedDistrictCount > 0
+          ? Number(((otherTotal / overviewAreaTotals.submittedDistrictCount) * 100).toFixed(2))
+          : 0,
         color: "#cbd5e1",
         isOther: true,
       },
     ];
-  }, [overviewIssueTotal, rankedIssueRows]);
+  }, [overviewAreaTotals.submittedDistrictCount, overviewIssueTotal, rankedIssueRows]);
 
   const roseSlices = useMemo(() => {
     const sliceCount = pieIssueRows.length;
@@ -191,18 +194,17 @@ export default function OverviewIssueDonutPanel({ model }: OverviewIssueDonutPan
       const outerRadius = MIN_OUTER_RADIUS + (MAX_OUTER_RADIUS - MIN_OUTER_RADIUS) * ratio;
       const labelRadius = INNER_RADIUS + (outerRadius - INNER_RADIUS) * 0.56;
       const labelPos = polarToCartesian(CENTER_X, CENTER_Y, labelRadius, midAngle);
-      const percentValue = overviewIssueTotal > 0 ? (item.districtCount / overviewIssueTotal) * 100 : 0;
 
       return {
         row: item,
         path: buildRoseArcPath(CENTER_X, CENTER_Y, INNER_RADIUS, outerRadius, startAngle, endAngle),
         labelX: labelPos.x,
         labelY: labelPos.y,
-        labelText: formatSlicePercent(percentValue),
+        labelText: formatSlicePercent(item.percent),
         labelFill: item.isOther ? "#0f172a" : "#ffffff",
       };
     });
-  }, [overviewIssueTotal, pieIssueRows]);
+  }, [pieIssueRows]);
 
   const isClearDisabled =
     !selectedOverviewMapIssue &&
@@ -315,10 +317,7 @@ export default function OverviewIssueDonutPanel({ model }: OverviewIssueDonutPan
                 <strong>{hoveredSlice.issue}</strong>
                 <span>
                   {hoveredSlice.districtCount.toLocaleString("th-TH")} อำเภอ-ประเด็น ·{" "}
-                  {(overviewIssueTotal > 0 ? (hoveredSlice.districtCount / overviewIssueTotal) * 100 : 0).toLocaleString(
-                    "th-TH",
-                    { maximumFractionDigits: 1 }
-                  )}
+                  {hoveredSlice.percent.toLocaleString("th-TH", { maximumFractionDigits: 1 })}
                   %
                 </span>
               </div>

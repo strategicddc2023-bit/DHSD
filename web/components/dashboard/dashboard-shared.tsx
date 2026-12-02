@@ -109,6 +109,15 @@ export type HealthIssueEvaluationRow = {
 
 export const fiscalYears = [...FISCAL_YEARS];
 export const latestRecordsPageSize = 10;
+export const nationalDistrictAreaCount = 928;
+export const dashboardHealthIssueGroupOrder = [
+  "royal_initiative",
+  "communicable_disease",
+  "noncommunicable_disease",
+  "health_risk_factor",
+  "occupational_environmental_disease",
+  "systemic_prevention_mechanism",
+] as const;
 export const healthIssueDonutColors = ["#e11d48", "#2563eb", "#f59e0b", "#16a34a", "#7c3aed", "#0891b2", "#ea580c", "#475569", "#db2777", "#65a30d"];
 export const healthIssueGroupLabels: Record<string, string> = {
   royal_initiative: "โครงการพระราชดำริ โครงการเฉลิมพระเกียรติฯ",

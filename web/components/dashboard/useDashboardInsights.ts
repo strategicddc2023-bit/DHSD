@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import type { CoverageChartRow, HealthIssueDonutRow, HealthIssueEvaluationRow, ProvinceHealthIssueRecord } from "./dashboard-shared";
-import { healthIssueDonutColors, healthIssueGroupLabels } from "./dashboard-shared";
+import { dashboardHealthIssueGroupOrder, healthIssueDonutColors, healthIssueGroupLabels } from "./dashboard-shared";
 
 export function useDashboardInsights(model: ReturnType<typeof import("./useDashboardBase").useDashboardBase>) {
   const { formData, rows, totalCount, agencies, provinces, districts, agencyProvinceMap, submittedDistrictCodesByProvince, districtRecordCount, selectedDistrictCode, selectedDistrictName, districtHealthIssueData, provinceHealthIssueRecords, healthIssueScopeRecords, masterHealthIssues, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, selectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, overviewFilter, activeAgencyFilter, activeProvinceFilter, visibleAgencyCoverage, visibleProvinceCoverage, overviewAreaTotals, districtCountByProvince, selectedIssueProvinceCode } = model;
@@ -64,30 +64,52 @@ export function useDashboardInsights(model: ReturnType<typeof import("./useDashb
         ? agencies.find((item) => item.code === activeAgencyFilter)?.label_th ?? activeAgencyFilter
         : "ภาพรวมทั้งประเทศ";
 
-  const healthIssueDonutData = useMemo<HealthIssueDonutRow[]>(() => {
-    const issueMap = new Map<string, number>();
+  const primaryHealthIssueNames = useMemo(
+    () => new Set(
+      masterHealthIssues
+        .filter((issue) => issue.is_active && issue.is_ddc_approved && issue.is_primary_issue)
+        .map((issue) => issue.name_th.trim().toLocaleLowerCase("th-TH"))
+    ),
+    [masterHealthIssues]
+  );
+
+  const healthIssueDonutSummary = useMemo(() => {
+    const issueMap = new Map<string, { issue: string; districtKeys: Set<string> }>();
+
+    const addIssueDistrict = (issueName: string, districtKey: string) => {
+      const issue = issueName.trim();
+      if (!issue || !districtKey) return;
+      const normalizedIssue = issue.toLocaleLowerCase("th-TH");
+      const row = issueMap.get(normalizedIssue) ?? { issue, districtKeys: new Set<string>() };
+      row.districtKeys.add(districtKey);
+      issueMap.set(normalizedIssue, row);
+    };
 
     if (selectedDistrictCode) {
       districtHealthIssueData.forEach((item) => {
-        issueMap.set(item.issue, (issueMap.get(item.issue) ?? 0) + item.count);
+        addIssueDistrict(item.issue, selectedDistrictCode);
       });
     } else {
       healthIssueScopeRecords.forEach((record) => {
-        issueMap.set(record.healthIssue, (issueMap.get(record.healthIssue) ?? 0) + 1);
+        addIssueDistrict(record.healthIssue, `${record.provinceCode}::${record.districtCode}`);
       });
     }
 
-    return [...issueMap.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th"))
+    const issueCount = [...issueMap.keys()].filter((issueName) => primaryHealthIssueNames.has(issueName)).length;
+    const rows: HealthIssueDonutRow[] = [...issueMap.values()]
+      .sort((a, b) => b.districtKeys.size - a.districtKeys.size || a.issue.localeCompare(b.issue, "th"))
       .slice(0, 7)
-      .map(([issue, count], index) => ({
-        issue,
-        count,
+      .map((row, index) => ({
+        issue: row.issue,
+        count: row.districtKeys.size,
         color: healthIssueDonutColors[index % healthIssueDonutColors.length],
       }));
-  }, [districtHealthIssueData, healthIssueScopeRecords, selectedDistrictCode]);
 
-  const healthIssueDonutTotal = healthIssueDonutData.reduce((total, item) => total + item.count, 0);
+    return { issueCount, rows };
+  }, [districtHealthIssueData, healthIssueScopeRecords, primaryHealthIssueNames, selectedDistrictCode]);
+
+  const healthIssueDonutData = healthIssueDonutSummary.rows;
+  const healthIssueDonutTotal = healthIssueDonutSummary.issueCount;
   const overviewIssueTableRows = useMemo(() => {
     const grouped = new Map<string, { issue: string; count: number; provinceCodes: Set<string>; districtCodes: Set<string> }>();
 
@@ -149,11 +171,7 @@ export function useDashboardInsights(model: ReturnType<typeof import("./useDashb
       return [...grouped.values()]
         .sort((a, b) => b.districtCodes.size - a.districtCodes.size || b.count - a.count || a.issue.localeCompare(b.issue, "th"))
         .map((row, index) => {
-          const totalDistrictCount = selectedOverviewMapDistrictCode
-            ? 1
-            : selectedOverviewMapProvinceCode
-              ? districtCountByProvince.get(selectedOverviewMapProvinceCode) ?? 0
-              : [...row.provinceCodes].reduce((total, provinceCode) => total + (districtCountByProvince.get(provinceCode) ?? 0), 0);
+          const totalDistrictCount = overviewAreaTotals.submittedDistrictCount;
           const districtCount = row.districtCodes.size;
           return {
             issue: row.issue,
@@ -168,17 +186,19 @@ export function useDashboardInsights(model: ReturnType<typeof import("./useDashb
           };
         });
     },
-    [districtCountByProvince, healthIssueScopeRecords, selectedOverviewMapDistrictCode, selectedOverviewMapProvinceCode]
+    [healthIssueScopeRecords, overviewAreaTotals.submittedDistrictCount, selectedOverviewMapDistrictCode, selectedOverviewMapProvinceCode]
   );
   const overviewIssueTotal = overviewIssueDonutRows.reduce((total, row) => total + row.districtCount, 0);
 
   const healthIssueGroupRows = useMemo(() => {
     const grouped = new Map<string, { group: string; label: string; recordCount: number; issueNames: Set<string>; provinceCodes: Set<string>; districtKeys: Set<string> }>();
+    const visibleGroups = new Set<string>(dashboardHealthIssueGroupOrder);
 
     healthIssueScopeRecords.forEach((record) => {
       const issueName = record.healthIssue.trim();
       if (!issueName) return;
       const group = record.healthIssueGroup ?? "legacy_unresolved";
+      if (!visibleGroups.has(group)) return;
       const row = grouped.get(group) ?? {
         group,
         label: healthIssueGroupLabels[group] ?? group,
@@ -194,8 +214,15 @@ export function useDashboardInsights(model: ReturnType<typeof import("./useDashb
       grouped.set(group, row);
     });
 
-    return [...grouped.values()]
-      .sort((a, b) => b.recordCount - a.recordCount || a.label.localeCompare(b.label, "th"))
+    return dashboardHealthIssueGroupOrder
+      .map((group) => grouped.get(group) ?? {
+        group,
+        label: healthIssueGroupLabels[group],
+        recordCount: 0,
+        issueNames: new Set<string>(),
+        provinceCodes: new Set<string>(),
+        districtKeys: new Set<string>(),
+      })
       .map((row, index) => ({
         group: row.group,
         label: row.label,

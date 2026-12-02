@@ -7,7 +7,7 @@ import SuperadminUsersPanel from "@/components/SuperadminUsersPanel";
 import { overallRiskLabel, overallRiskTone } from "@/services/dashboard-analytics";
 import { FISCAL_YEARS } from "@/services/fiscal-year";
 import { readinessLabel, readinessTone } from "@/services/qa-readiness";
-import { evaluationStatusTooltipFormatter, recordCountLabelFormatter, recordCountTooltipFormatter } from "./dashboard-shared";
+import { evaluationStatusTooltipFormatter, nationalDistrictAreaCount, recordCountLabelFormatter, recordCountTooltipFormatter } from "./dashboard-shared";
 import DashboardSavedRecordsPanel from "./DashboardSavedRecordsPanel";
 import type { DashboardModel } from "./DashboardSectionImpl";
 import OverviewIssueDrilldown from "./OverviewIssueDrilldown";
@@ -15,7 +15,7 @@ import OverviewIssueDonutPanel from "./OverviewIssueDonutPanel";
 import WorkspaceManagementView from "./WorkspaceManagementView";
 type DashboardSectionViewProps = { model: DashboardModel };
 export default function DashboardSectionView({ model }: DashboardSectionViewProps) {
-  const { formData, accessScope, hideSavedRecords, onSelectDistrictForIntake, mapRef, rows, totalCount, agencies, provinces, agencyProvinceMap, agencyCoverage, provinceCoverage, kpiSummaryRows, previousKpiSummaryRows, selectedFiscalYear, setSelectedFiscalYear, selectedKpiFiscalYear, setSelectedKpiFiscalYear, filterAgency, setFilterAgency, filterProvince, setFilterProvince, selectedDistrictCode, setSelectedDistrictCode, selectedSubdistrictCode, selectedDistrictName, districtHealthIssueData, districtHealthIssueTotal, districtHealthIssueLoading, dashboardInsightTab, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, setSelectedOverviewIssue, selectedOverviewMapIssue, setSelectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, setIssueDetailScope, overviewFilter, setOverviewFilter, activeAgencyFilter, activeProvinceFilter, visibleAgencies, visibleProvinces, visibleAgencyCoverage, visibleProvinceCoverage, showAdvancedPanels, dashboardMenuAgencies, provinceSubmissionGroups, selectedIssueProvinceCode, selectedAgencyAreaTotals, coverageChartRows, selectedIssueProvinceName, isDistrictMode, healthIssueDonutScopeLabel, healthIssueDonutData, healthIssueDonutTotal, overviewIssueDonutRows, healthIssueGroupRows, healthIssueGroupTotal, healthIssueEvaluationRows, healthIssueEvaluationChartHeight, selectedOverviewIssueRecords, selectedOverviewIssueAgencyRows, selectedOverviewIssueProvinceRows, selectedOverviewIssueDistrictRows, issueDetailScopeOptions, activeIssueDetailScope, overviewIssueColorMap, selectedOverviewIssueColor, activeOverviewMapIssueColor, overviewMapRecords, overviewMetricTotals, selectedOverviewMapProvinceName, selectedOverviewMapDistrictRows, selectedOverviewMapDistrictName, selectedOverviewIssueChartHeight, selectedHealthIssueCount, overviewFilterOptions, overviewChartRows, isOverviewMode, coverageChartTitle, selectedProvinceIssueRecords, handleOverviewChartBarClick, clearMapFilters, clearTableFilters, selectDashboardOverview, selectDashboardAgency, selectDashboardInsight, exportKpiSummaryCsv, kpiStatusRows, kpiAlerts, kpiStatusCounts, overallRiskLevel, readinessChecks } = model;
+  const { formData, accessScope, hideSavedRecords, onSelectDistrictForIntake, mapRef, rows, totalCount, agencies, provinces, agencyProvinceMap, agencyCoverage, provinceCoverage, kpiSummaryRows, previousKpiSummaryRows, selectedFiscalYear, setSelectedFiscalYear, selectedKpiFiscalYear, setSelectedKpiFiscalYear, filterAgency, setFilterAgency, filterProvince, setFilterProvince, selectedDistrictCode, setSelectedDistrictCode, selectedSubdistrictCode, selectedDistrictName, districtHealthIssueData, districtHealthIssueTotal, districtHealthIssueLoading, dashboardInsightTab, selectedHealthIssue, setSelectedHealthIssue, selectedOverviewIssue, setSelectedOverviewIssue, selectedOverviewMapIssue, setSelectedOverviewMapIssue, selectedOverviewMapProvinceCode, setSelectedOverviewMapProvinceCode, selectedOverviewMapDistrictCode, setSelectedOverviewMapDistrictCode, issueDetailScope, setIssueDetailScope, overviewFilter, setOverviewFilter, activeAgencyFilter, activeProvinceFilter, visibleAgencies, visibleProvinces, visibleAgencyCoverage, visibleProvinceCoverage, showAdvancedPanels, dashboardMenuAgencies, overviewAreaTotals, provinceSubmissionGroups, selectedIssueProvinceCode, selectedAgencyAreaTotals, coverageChartRows, selectedIssueProvinceName, isDistrictMode, healthIssueDonutScopeLabel, healthIssueDonutData, healthIssueDonutTotal, overviewIssueDonutRows, healthIssueGroupRows, healthIssueGroupTotal, healthIssueEvaluationRows, healthIssueEvaluationChartHeight, selectedOverviewIssueRecords, selectedOverviewIssueAgencyRows, selectedOverviewIssueProvinceRows, selectedOverviewIssueDistrictRows, issueDetailScopeOptions, activeIssueDetailScope, overviewIssueColorMap, selectedOverviewIssueColor, activeOverviewMapIssueColor, overviewMapRecords, overviewMetricTotals, selectedOverviewMapProvinceName, selectedOverviewMapDistrictRows, selectedOverviewMapDistrictName, selectedOverviewIssueChartHeight, selectedHealthIssueCount, overviewFilterOptions, overviewChartRows, isOverviewMode, coverageChartTitle, selectedProvinceIssueRecords, handleOverviewChartBarClick, clearMapFilters, clearTableFilters, selectDashboardOverview, selectDashboardAgency, selectDashboardInsight, exportKpiSummaryCsv, kpiStatusRows, kpiAlerts, kpiStatusCounts, overallRiskLevel, readinessChecks } = model;
   const savedRecordsPanel = <DashboardSavedRecordsPanel model={model} />;
   return (
     <section className="section" id="dashboard-section">
@@ -183,22 +183,29 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
               <div className="dashboard-overview__metrics" aria-label="ตัวชี้วัดภาพรวม">
                 <article>
                   <span>จังหวัดทั้งหมด</span>
-                  <strong>76/1 จังหวัด</strong>
+                  <strong>76 จังหวัด/ 1 กทม.</strong>
                 </article>
                 <article>
                   <span>อำเภอทั้งหมด</span>
                   <strong>อำเภอ 878/50 เขต</strong>
                 </article>
                 <article>
-                  <span>ภาพรวมประเด็นการขับเคลื่อนงาน พชอ/พชข(ประเด็น)</span>
+                  <span>ภาพรวมจำนวนอำเภอขับเคลื่อนงาน พชอ./พชข. ด้านการป้องกันควบคุมโรคและภัยสุขภาพ</span>
+                  <span>จำนวนอำเภอที่มีข้อมูล</span>
+                  <strong>{overviewAreaTotals.submittedDistrictCount.toLocaleString("th-TH")} อำเภอ/เขต</strong>
+                </article>
+                <article>
+                  <span>ภาพรวมประเด็นการขับเคลื่อนงาน พชอ./พชข. ด้านการป้องกันควบคุมโรคและภัยสุขภาพ(จำนวนประเด็นขับเคลื่อนงานควบคุมโรคฯ /จำนวนประเด็นทั้งหมด)</span>
                   <strong>
                     {overviewMetricTotals.reportingIssueCount.toLocaleString("th-TH")} / {overviewMetricTotals.issueCount.toLocaleString("th-TH")} ประเด็น
                   </strong>
                 </article>
                 <article>
-                  <span>ภาพรวมการรายงานของอำเภอ</span>
+                  <span>ร้อยละอำเภอขับเคลื่อนงาน พชอ./พชข. ด้านการป้องกันควบคุมโรคและภัยสุขภาพภาพรวมการรายงานของอำเภอ</span>
                   <span>(ร้อยละ)</span>
-                  <strong>{Math.round(overviewMetricTotals.reportingIssuePercent).toLocaleString("th-TH")}%</strong>
+                  <strong>
+                    {Math.round((overviewAreaTotals.submittedDistrictCount * 100) / nationalDistrictAreaCount).toLocaleString("th-TH")}%
+                  </strong>
                 </article>
               </div>
 
@@ -464,7 +471,7 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
                         ))}
                       </Pie>
                       <Tooltip
-                        formatter={(value, name) => [`${Number(value ?? 0).toLocaleString("th-TH")} ประเด็น`, name]}
+                        formatter={(value, name) => [`${Number(value ?? 0).toLocaleString("th-TH")} อำเภอ`, name]}
                         contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 10px 30px rgba(16,36,62,0.1)" }}
                       />
                     </PieChart>
@@ -485,7 +492,7 @@ export default function DashboardSectionView({ model }: DashboardSectionViewProp
                     >
                       <span className="health-issue-donut-legend__swatch" style={{ background: item.color }} />
                       <span>{item.issue}</span>
-                      <strong>{item.count.toLocaleString("th-TH")}</strong>
+                      <strong>{item.count.toLocaleString("th-TH")} อำเภอ</strong>
                     </button>
                   ))}
                 </div>
